@@ -75,6 +75,8 @@ export interface ScheduleShift {
   hora_almuerzo: string | null;  // "HH:MM"
   duracion_almuerzo: number;     // minutos
   duracion_breaks: number;       // minutos totales de break (0 = sin breaks)
+  hora_break_manana: string | null;  // "HH:MM" inicio del break (15 min)
+  hora_break_tarde: string | null;   // "HH:MM" inicio del break (15 min)
   tipo_actividad: TipoActividad;
   horas_dia: number | null;
   observacion: string | null;
@@ -129,6 +131,8 @@ export interface UpsertShiftPayload {
   hora_almuerzo?: string;
   duracion_almuerzo?: number;
   duracion_breaks?: number;
+  hora_break_manana?: string | null;
+  hora_break_tarde?: string | null;
   tipo_actividad?: TipoActividad;
   horas_dia?: number;
   observacion?: string;

@@ -63,6 +63,8 @@ export default function TurnoEditModal({
   const [horaAlmuerzo, setHoraAlmuerzo] = useState(shift?.hora_almuerzo?.slice(0, 5) ?? "12:00");
   const [durAlmuerzo,  setDurAlmuerzo]  = useState<number>(shift?.duracion_almuerzo ?? 60);
   const [conBreaks,    setConBreaks]    = useState<boolean>(shift ? (shift.duracion_breaks ?? 0) > 0 : true);
+  const [breakManana,  setBreakManana]  = useState(shift?.hora_break_manana?.slice(0, 5) ?? "09:30");
+  const [breakTarde,   setBreakTarde]   = useState(shift?.hora_break_tarde?.slice(0, 5)  ?? "15:30");
   const [actividad,    setActividad]    = useState<TipoActividad>(shift?.tipo_actividad ?? "GAP");
   const [observacion,  setObservacion]  = useState(shift?.observacion ?? "");
   const [saving,       setSaving]       = useState(false);
@@ -93,6 +95,18 @@ export default function TurnoEditModal({
 
   const horasInvalidas = !isNoProductiva && horasCalculadas === null;
 
+  // Cada break (15 min) debe quedar dentro del turno y los dos no pueden solaparse
+  const finBreak = (h: string) => {
+    const [bh, bm] = h.split(":").map(Number);
+    const t = bh * 60 + bm + BREAK_MIN;
+    return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+  };
+  const breakFueraDeTurno = (h: string) => !h || h < horaInicio || finBreak(h) > horaFin;
+  const breaksInvalidos = breaksMin > 0 && (
+    breakFueraDeTurno(breakManana) ||
+    (!esSabado && (breakFueraDeTurno(breakTarde) || (breakTarde < finBreak(breakManana))))
+  );
+
   // ── Validaciones de supervisor ──
   const alertas: string[] = [];
 
@@ -120,6 +134,10 @@ export default function TurnoEditModal({
       toast.error("Rango de horas inválido", { description: "La hora de fin debe ser mayor que la hora de inicio más el almuerzo." });
       return;
     }
+    if (breaksInvalidos) {
+      toast.error("Horario de breaks inválido", { description: "Cada break dura 15 min, debe quedar dentro del turno y no solaparse con el otro." });
+      return;
+    }
 
     setSaving(true);
     const payload = {
@@ -131,6 +149,8 @@ export default function TurnoEditModal({
       hora_almuerzo:     isNoProductiva ? null : horaAlmuerzo,
       duracion_almuerzo: isNoProductiva ? 0    : durAlmuerzo,
       duracion_breaks:   breaksMin,
+      hora_break_manana: breaksMin > 0 ? breakManana : null,
+      hora_break_tarde:  breaksMin > 0 && !esSabado ? breakTarde : null,
       tipo_actividad:    actividad,
       horas_dia:         horasCalculadas,
       observacion:       observacion || null,
@@ -208,6 +228,30 @@ export default function TurnoEditModal({
                 </div>
                 <Switch id="turno-edit-modal-breaks" checked={conBreaks} onCheckedChange={setConBreaks} />
               </div>
+
+              {conBreaks && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="turno-edit-modal-break-manana">Hora break mañana</Label>
+                    <Input id="turno-edit-modal-break-manana" type="time" value={breakManana}
+                      onChange={(e) => setBreakManana(e.target.value)}
+                      className={breaksInvalidos ? "border-destructive" : ""} />
+                  </div>
+                  {!esSabado && (
+                    <div className="space-y-1">
+                      <Label htmlFor="turno-edit-modal-break-tarde">Hora break tarde</Label>
+                      <Input id="turno-edit-modal-break-tarde" type="time" value={breakTarde}
+                        onChange={(e) => setBreakTarde(e.target.value)}
+                        className={breaksInvalidos ? "border-destructive" : ""} />
+                    </div>
+                  )}
+                  {breaksInvalidos && (
+                    <p className="col-span-2 text-xs text-destructive">
+                      Cada break dura {BREAK_MIN} min, debe quedar dentro del turno y no solaparse con el otro.
+                    </p>
+                  )}
+                </div>
+              )}
             </>
           )}
 
@@ -277,7 +321,7 @@ export default function TurnoEditModal({
           <Button variant="outline" onClick={onClose} disabled={saving}>Cancelar</Button>
           <Button
             onClick={handleSave}
-            disabled={saving || horasInvalidas || bloqueadoPorSupervisor}
+            disabled={saving || horasInvalidas || breaksInvalidos || bloqueadoPorSupervisor}
             variant={alertas.length > 0 && isAdminUser ? "destructive" : "default"}
           >
             {saving

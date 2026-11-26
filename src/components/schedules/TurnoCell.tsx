@@ -110,7 +110,9 @@ export default function TurnoCell({ shift, editable = false, novedadHoras, onCli
       {shift.duracion_breaks > 0 && (
         <span className="flex items-center gap-0.5 opacity-90 text-[11px]">
           <Coffee className="h-2.5 w-2.5 shrink-0" />
-          Breaks {shift.duracion_breaks}m
+          {[shift.hora_break_manana, shift.hora_break_tarde].filter(Boolean).length > 0
+            ? `Break ${[shift.hora_break_manana, shift.hora_break_tarde].filter(Boolean).map((h) => h!.slice(0, 5)).join(" · ")}`
+            : `Breaks ${shift.duracion_breaks}m`}
         </span>
       )}
 

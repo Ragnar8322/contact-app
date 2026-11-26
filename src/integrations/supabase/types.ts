@@ -518,6 +518,8 @@ export type Database = {
           duracion_breaks: number
           fecha: string
           hora_almuerzo: string | null
+          hora_break_manana: string | null
+          hora_break_tarde: string | null
           hora_fin: string | null
           hora_inicio: string | null
           horas_dia: number | null
@@ -535,6 +537,8 @@ export type Database = {
           duracion_breaks?: number
           fecha: string
           hora_almuerzo?: string | null
+          hora_break_manana?: string | null
+          hora_break_tarde?: string | null
           hora_fin?: string | null
           hora_inicio?: string | null
           horas_dia?: number | null
@@ -552,6 +556,8 @@ export type Database = {
           duracion_breaks?: number
           fecha?: string
           hora_almuerzo?: string | null
+          hora_break_manana?: string | null
+          hora_break_tarde?: string | null
           hora_fin?: string | null
           hora_inicio?: string | null
           horas_dia?: number | null

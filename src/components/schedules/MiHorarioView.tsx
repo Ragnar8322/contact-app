@@ -168,6 +168,11 @@ export default function MiHorarioView() {
                   Almuerzo {s.hora_almuerzo.slice(0, 5)} ({s.duracion_almuerzo} min)
                 </span>
               )}
+              {s.duracion_breaks > 0 && (
+                <span className="text-xs opacity-90">
+                  Break {[s.hora_break_manana, s.hora_break_tarde].filter(Boolean).map((h) => h!.slice(0, 5)).join(" · ") || `${s.duracion_breaks} min`}
+                </span>
+              )}
               <span className="ml-auto text-xs font-medium">{formatHoras(s.horas_dia)}</span>
             </div>
           );
