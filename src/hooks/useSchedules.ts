@@ -40,6 +40,7 @@ export interface GenerateScheduleParams {
   duracion_almuerzo: number;   // minutos
   skip_existing:     boolean;
   tipo_actividad:    string;   // GAP | Tele | Calidad | Apoyo | VIP
+  duracion_break:    number;   // minutos de cada break (0 = sin breaks)
 }
 
 // ------------------------------------------------------------
@@ -334,6 +335,7 @@ export function useGenerateSchedule() {
         _duracion_almuerzo: params.duracion_almuerzo,
         _skip_existing:     params.skip_existing,
         _tipo_actividad:    params.tipo_actividad,
+        _duracion_break:    params.duracion_break,
       });
       if (error) throw error;
       return (data as number) ?? 0;

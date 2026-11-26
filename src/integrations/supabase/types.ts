@@ -515,6 +515,7 @@ export type Database = {
           agente_id: string
           created_at: string | null
           duracion_almuerzo: number | null
+          duracion_breaks: number
           fecha: string
           hora_almuerzo: string | null
           hora_fin: string | null
@@ -531,6 +532,7 @@ export type Database = {
           agente_id: string
           created_at?: string | null
           duracion_almuerzo?: number | null
+          duracion_breaks?: number
           fecha: string
           hora_almuerzo?: string | null
           hora_fin?: string | null
@@ -547,6 +549,7 @@ export type Database = {
           agente_id?: string
           created_at?: string | null
           duracion_almuerzo?: number | null
+          duracion_breaks?: number
           fecha?: string
           hora_almuerzo?: string | null
           hora_fin?: string | null
@@ -816,6 +819,19 @@ export type Database = {
             }
             Returns: number
           }
+        | {
+            Args: {
+              _dia_libre_base: number
+              _duracion_almuerzo: number
+              _duracion_break: number
+              _hora_fin: string
+              _hora_inicio: string
+              _schedule_id: string
+              _skip_existing: boolean
+              _tipo_actividad: string
+            }
+            Returns: number
+          }
       assert_schedule_manager: { Args: never; Returns: undefined }
       assign_cases: {
         Args: {
@@ -901,6 +917,19 @@ export type Database = {
               _hora_inicio: string
               _schedule_id: string
               _skip_existing: boolean
+            }
+            Returns: number
+          }
+        | {
+            Args: {
+              _dia_libre_base: number
+              _duracion_almuerzo: number
+              _duracion_break: number
+              _hora_fin: string
+              _hora_inicio: string
+              _schedule_id: string
+              _skip_existing: boolean
+              _tipo_actividad: string
             }
             Returns: number
           }

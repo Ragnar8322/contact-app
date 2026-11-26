@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -31,6 +32,7 @@ const ACTIVIDADES_NO_PRODUCTIVAS: TipoActividad[] = [
 const VENTANA_INI = "07:30";
 const VENTANA_FIN = "18:00";
 const TOPE_HORAS_SEMANALES = 42;
+const BREAK_MIN = 15; // cada break
 
 interface Props {
   scheduleId: string;
@@ -60,6 +62,7 @@ export default function TurnoEditModal({
   const [horaFin,      setHoraFin]      = useState(shift?.hora_fin?.slice(0, 5)    ?? "16:00");
   const [horaAlmuerzo, setHoraAlmuerzo] = useState(shift?.hora_almuerzo?.slice(0, 5) ?? "12:00");
   const [durAlmuerzo,  setDurAlmuerzo]  = useState<number>(shift?.duracion_almuerzo ?? 60);
+  const [conBreaks,    setConBreaks]    = useState<boolean>(shift ? (shift.duracion_breaks ?? 0) > 0 : true);
   const [actividad,    setActividad]    = useState<TipoActividad>(shift?.tipo_actividad ?? "GAP");
   const [observacion,  setObservacion]  = useState(shift?.observacion ?? "");
   const [saving,       setSaving]       = useState(false);
@@ -69,6 +72,10 @@ export default function TurnoEditModal({
 
   const isNoProductiva = ACTIVIDADES_NO_PRODUCTIVAS.includes(actividad);
 
+  // Breaks: 15 min en la mañana y 15 en la tarde; el sábado solo el de la mañana
+  const esSabado = new Date(fecha + "T12:00:00").getDay() === 6;
+  const breaksMin = conBreaks && !isNoProductiva ? (esSabado ? BREAK_MIN : 2 * BREAK_MIN) : 0;
+
   // Calcular horas netas del turno
   const horasCalculadas = useMemo<number | null>(() => {
     if (isNoProductiva) return 0;
@@ -76,13 +83,13 @@ export default function TurnoEditModal({
       const [sh, sm] = horaInicio.split(":").map(Number);
       const [eh, em] = horaFin.split(":").map(Number);
       const dur = Number.isFinite(durAlmuerzo) ? durAlmuerzo : 0;
-      const durMin = (eh * 60 + em) - (sh * 60 + sm) - dur;
+      const durMin = (eh * 60 + em) - (sh * 60 + sm) - dur - breaksMin;
       if (durMin <= 0) return null;
       return Math.round((durMin / 60) * 100) / 100;
     } catch {
       return null;
     }
-  }, [horaInicio, horaFin, durAlmuerzo, isNoProductiva]);
+  }, [horaInicio, horaFin, durAlmuerzo, breaksMin, isNoProductiva]);
 
   const horasInvalidas = !isNoProductiva && horasCalculadas === null;
 
@@ -123,6 +130,7 @@ export default function TurnoEditModal({
       hora_fin:          isNoProductiva ? null : horaFin,
       hora_almuerzo:     isNoProductiva ? null : horaAlmuerzo,
       duracion_almuerzo: isNoProductiva ? 0    : durAlmuerzo,
+      duracion_breaks:   breaksMin,
       tipo_actividad:    actividad,
       horas_dia:         horasCalculadas,
       observacion:       observacion || null,
@@ -189,6 +197,16 @@ export default function TurnoEditModal({
                     }}
                   />
                 </div>
+              </div>
+
+              <div className="flex items-center justify-between rounded-lg border px-3 py-2">
+                <div>
+                  <Label htmlFor="turno-edit-modal-breaks" className="text-sm font-medium">Breaks de {BREAK_MIN} min</Label>
+                  <p className="text-xs text-muted-foreground">
+                    {esSabado ? "Mañana (sábado)" : "Mañana y tarde"}: se descuentan de las horas netas.
+                  </p>
+                </div>
+                <Switch id="turno-edit-modal-breaks" checked={conBreaks} onCheckedChange={setConBreaks} />
               </div>
             </>
           )}

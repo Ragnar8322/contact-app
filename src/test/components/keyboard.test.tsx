@@ -41,7 +41,7 @@ describe("acciones principales con teclado", () => {
     const shift = {
       id: "s1", schedule_id: "w1", agente_id: "a1", fecha: "2026-03-16",
       tipo_actividad: "No_aplica", hora_inicio: null, hora_fin: null, hora_almuerzo: null,
-      duracion_almuerzo: 0, horas_dia: 0, observacion: null, shift_type_id: null,
+      duracion_almuerzo: 0, duracion_breaks: 0, horas_dia: 0, observacion: null, shift_type_id: null,
       created_at: "", updated_at: "",
     } as ScheduleShift;
 

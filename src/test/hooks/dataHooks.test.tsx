@@ -109,7 +109,7 @@ describe("mutaciones de horarios", () => {
     await act(async () => {
       creados = await result.current.mutateAsync({
         schedule_id: "s1", hora_inicio: "07:00", hora_fin: "16:00", dia_libre_base: 6,
-        duracion_almuerzo: 60, skip_existing: true, tipo_actividad: "GAP",
+        duracion_almuerzo: 60, skip_existing: true, tipo_actividad: "GAP", duracion_break: 15,
       });
     });
     expect(creados).toBe(42);
@@ -117,7 +117,7 @@ describe("mutaciones de horarios", () => {
       fn: "generate_schedule",
       args: {
         _schedule_id: "s1", _hora_inicio: "07:00", _hora_fin: "16:00", _dia_libre_base: 6,
-        _duracion_almuerzo: 60, _skip_existing: true, _tipo_actividad: "GAP",
+        _duracion_almuerzo: 60, _skip_existing: true, _tipo_actividad: "GAP", _duracion_break: 15,
       },
     });
     expect(invalidadas).toContainEqual(["schedule_shifts", "s1"]);

@@ -17,7 +17,7 @@ const HOY = new Date(2026, 2, 18, 10, 0);
 const lunes = toISODate(getWeekStart(HOY));
 const shiftHoy = {
   id: "s1", schedule_id: "w1", agente_id: "a1", fecha: "2026-03-18", tipo_actividad: "GAP",
-  hora_inicio: "07:30:00", hora_fin: "16:30:00", hora_almuerzo: "12:00:00", duracion_almuerzo: 60,
+  hora_inicio: "07:30:00", hora_fin: "16:30:00", hora_almuerzo: "12:00:00", duracion_almuerzo: 60, duracion_breaks: 0,
   horas_dia: 8, observacion: null, shift_type_id: null, created_at: "", updated_at: "",
 };
 

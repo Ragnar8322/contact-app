@@ -2,7 +2,7 @@
 // v2: renderiza sub-bloques de almuerzo (variable) y bloque de novedad por horas.
 import { cn } from "@/lib/utils";
 import { ACTIVIDAD_COLORS, TipoActividad, ScheduleShift, actividadLabel } from "@/types/schedules";
-import { Utensils, Clock } from "lucide-react";
+import { Utensils, Clock, Coffee } from "lucide-react";
 
 interface Props {
   shift?: ScheduleShift;
@@ -103,6 +103,14 @@ export default function TurnoCell({ shift, editable = false, novedadHoras, onCli
         <span className="flex items-center gap-0.5 opacity-90 text-[11px]">
           <Utensils className="h-2.5 w-2.5 shrink-0" />
           {shift.hora_almuerzo.slice(0, 5)} ({shift.duracion_almuerzo}m)
+        </span>
+      )}
+
+      {/* Breaks (pausas) */}
+      {shift.duracion_breaks > 0 && (
+        <span className="flex items-center gap-0.5 opacity-90 text-[11px]">
+          <Coffee className="h-2.5 w-2.5 shrink-0" />
+          Breaks {shift.duracion_breaks}m
         </span>
       )}
 

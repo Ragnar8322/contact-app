@@ -23,6 +23,7 @@ const HORAS_FIN = [
   "16:00", "16:30", "17:00", "17:30", "18:00",
 ];
 
+const BREAK_MIN     = 15;  // cada break (mañana y tarde)
 const SABADO_HORAS  = 4;   // sábado fijo 08:00–12:00
 const TOPE_SEMANAL  = 42;  // horas netas máximas por semana y persona
 
@@ -67,6 +68,7 @@ export default function GenerarHorarioModal({ scheduleId, open, onClose, onGener
   const [durAlmuerzo,   setDurAlmuerzo  ] = useState("60");
   const [skipExisting,  setSkipExisting ] = useState(true);
   const [tipoActividad, setTipoActividad] = useState("Tele");
+  const [conBreaks,     setConBreaks    ] = useState(true);
 
   function handleGenerate() {
     generate(
@@ -78,10 +80,11 @@ export default function GenerarHorarioModal({ scheduleId, open, onClose, onGener
         duracion_almuerzo: parseInt(durAlmuerzo, 10),
         skip_existing:     skipExisting,
         tipo_actividad:    tipoActividad,
+        duracion_break:    conBreaks ? BREAK_MIN : 0,
       },
       {
         onSuccess: (count) => {
-          toast.success(`Horario generado`, { description: `${count} turnos creados. Sábado: 08:00–12:00. Tope de 42 h semanales.` });
+          toast.success(`Horario generado`, { description: `${count} turnos creados. Sábado: 08:00–12:00. Tope de 42 h semanales.${conBreaks ? ` Breaks de ${BREAK_MIN} min.` : " Sin breaks."}` });
           onGenerated();
           onClose();
         },
@@ -97,14 +100,16 @@ export default function GenerarHorarioModal({ scheduleId, open, onClose, onGener
   const preview = (() => {
     const [ih, im] = horaInicio.split(":").map(Number);
     const [fh, fm] = horaFin.split(":").map(Number);
-    const jornada = ((fh * 60 + fm) - (ih * 60 + im) - parseInt(durAlmuerzo, 10)) / 60;
+    const brk = conBreaks ? BREAK_MIN : 0;
+    const jornada = ((fh * 60 + fm) - (ih * 60 + im) - parseInt(durAlmuerzo, 10) - 2 * brk) / 60;
     if (jornada <= 0) return null;
-    const planificado = 5 * jornada + SABADO_HORAS;
+    const sabado = SABADO_HORAS - brk / 60;
+    const planificado = 5 * jornada + sabado;
     const recorteMin = planificado > TOPE_SEMANAL
       ? Math.ceil(((planificado - TOPE_SEMANAL) * 60 / 5) / 15) * 15
       : 0;
     const horasLV = jornada - recorteMin / 60;
-    return { horasLV, semana: 5 * horasLV + SABADO_HORAS, recortado: recorteMin > 0 };
+    return { horasLV, semana: 5 * horasLV + sabado, recortado: recorteMin > 0 };
   })();
   const fmtHoras = (h: number) => (h % 1 === 0 ? h.toFixed(0) : h.toFixed(2).replace(/0$/, ""));
 
@@ -186,6 +191,17 @@ export default function GenerarHorarioModal({ scheduleId, open, onClose, onGener
             </Select>
           </div>
 
+          {/* Breaks */}
+          <div className="flex items-center justify-between rounded-lg border px-3 py-2.5">
+            <div>
+              <Label htmlFor="generar-horario-modal-breaks" className="text-sm font-medium">Breaks de {BREAK_MIN} min</Label>
+              <p className="text-xs text-muted-foreground">
+                Uno en la mañana y otro en la tarde (sábado: solo el de la mañana). Se descuentan de las horas netas.
+              </p>
+            </div>
+            <Switch id="generar-horario-modal-breaks" checked={conBreaks} onCheckedChange={setConBreaks} />
+          </div>
+
           {/* Preview horas */}
           <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 border px-3 py-2.5 text-xs">
             <div>
@@ -205,7 +221,7 @@ export default function GenerarHorarioModal({ scheduleId, open, onClose, onGener
                 {preview ? fmtHoras(preview.semana) : "—"}<span className="text-xs font-normal">h</span>
               </p>
               <p className="text-[10px] text-muted-foreground">
-                Sábado 4h incluido
+                Sábado incluido ({fmtHoras(SABADO_HORAS - (conBreaks ? BREAK_MIN / 60 : 0))}h)
               </p>
             </div>
           </div>
