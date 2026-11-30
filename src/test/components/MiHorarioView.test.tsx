@@ -45,7 +45,7 @@ describe("Mi Horario", () => {
 
   it("los días sin turno se leen sin opacidad reducida", () => {
     render(<MiHorarioView />);
-    const lunesRow = screen.getByText("Lunes").closest("div")!;
+    const lunesRow = screen.getByText("Lunes").closest("button")!;
     expect(lunesRow.className).not.toMatch(/opacity-40/);
     expect(within(lunesRow).getByText("Descanso / Sin turno")).toBeInTheDocument();
   });

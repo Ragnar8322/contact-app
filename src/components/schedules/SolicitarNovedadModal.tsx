@@ -47,6 +47,8 @@ interface Props {
   scheduleId: string;
   open: boolean;
   onClose: () => void;
+  /** Fecha preseleccionada ("YYYY-MM-DD"), p. ej. al solicitar desde el detalle de un día. */
+  fechaInicial?: string;
   /**
    * Registro manual (admin): permite elegir la persona y el estado, y limita la
    * fecha a la semana del horario. Sin esto, es la solicitud propia (pendiente).
@@ -58,14 +60,14 @@ interface Props {
   };
 }
 
-export default function SolicitarNovedadModal({ scheduleId, open, onClose, manual }: Props) {
+export default function SolicitarNovedadModal({ scheduleId, open, onClose, fechaInicial, manual }: Props) {
   const { user }   = useAuth();
   const { mutate: crear, isPending } = useCreateNovedad();
 
   const [agenteId,      setAgenteId]      = useState("");
   const [estado,        setEstado]        = useState<"aprobado" | "pendiente">("aprobado");
-  const [fecha,         setFecha]         = useState("");
-  const [tipo,          setTipo]          = useState<TipoNovedad>("permiso_horas");
+  const [fecha,         setFecha]         = useState(fechaInicial ?? "");
+  const [tipo,         setTipo]          = useState<TipoNovedad>("permiso_horas");
   const [descripcion,   setDescripcion]   = useState("");
   const [esDiaCompleto, setEsDiaCompleto] = useState(false);
   const [horaInicio,    setHoraInicio]    = useState("08:00");

@@ -20,6 +20,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import SolicitarNovedadModal from "./SolicitarNovedadModal";
 import SemanaNav from "./SemanaNav";
+import DiaHorarioDialog from "./DiaHorarioDialog";
 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
@@ -31,6 +32,8 @@ const ESTADO_CONFIG: Record<EstadoNovedad, { label: string; icon: React.ReactNod
 
 export default function MiHorarioView() {
   const [showModal, setShowModal] = useState(false);
+  const [diaDetalle, setDiaDetalle] = useState<string | null>(null);
+  const [fechaSolicitud, setFechaSolicitud] = useState<string | undefined>(undefined);
   const [refDate, setRefDate] = useState(() => getWeekStart(new Date()));
   const semanaInicio = toISODate(refDate);
   const hoy = toISODate(new Date());
@@ -144,18 +147,19 @@ export default function MiHorarioView() {
             </span>
           );
           const hoyRing = esHoy && "ring-2 ring-primary ring-offset-1";
+          const abrirDetalle = () => setDiaDetalle(toISODate(fecha));
           if (!s) {
             return (
-              <div key={dia} aria-current={esHoy ? "date" : undefined} className={cn("flex items-center gap-3 rounded-lg border border-dashed bg-muted/40 px-4 py-3 text-muted-foreground", hoyRing)}>
+              <button type="button" onClick={abrirDetalle} key={dia} aria-current={esHoy ? "date" : undefined} title="Ver detalle del día" className={cn("flex w-full items-center gap-3 rounded-lg border border-dashed bg-muted/40 px-4 py-3 text-left text-muted-foreground hover:bg-muted/60 transition-colors", hoyRing)}>
                 <Clock className="h-4 w-4" aria-hidden="true" />
                 {diaLabel}
                 <span className="text-xs">Descanso / Sin turno</span>
-              </div>
+              </button>
             );
           }
           const colorClass = ACTIVIDAD_COLORS[s.tipo_actividad as TipoActividad] ?? "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300";
           return (
-            <div key={dia} aria-current={esHoy ? "date" : undefined} className={cn("flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3", colorClass, hoyRing)}>
+            <button type="button" onClick={abrirDetalle} key={dia} aria-current={esHoy ? "date" : undefined} title="Ver detalle del día" className={cn("flex w-full flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-left hover:brightness-95 transition", colorClass, hoyRing)}>
               {diaLabel}
               <Badge variant="outline" className="text-xs border-current">{actividadLabel(s.tipo_actividad)}</Badge>
               {s.hora_inicio && s.hora_fin && (
@@ -174,7 +178,7 @@ export default function MiHorarioView() {
                 </span>
               )}
               <span className="ml-auto text-xs font-medium">{formatHoras(s.horas_dia)}</span>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -230,12 +234,28 @@ export default function MiHorarioView() {
         )}
       </div>
 
+      {/* Vista rápida del día */}
+      {diaDetalle && (
+        <DiaHorarioDialog
+          fecha={diaDetalle}
+          shift={(shifts ?? []).find((s) => s.fecha === diaDetalle)}
+          novedades={(novedades ?? []).filter((n) => n.fecha === diaDetalle)}
+          onClose={() => setDiaDetalle(null)}
+          onSolicitar={() => {
+            setFechaSolicitud(diaDetalle);
+            setDiaDetalle(null);
+            setShowModal(true);
+          }}
+        />
+      )}
+
       {/* Modal de solicitud */}
       {showModal && schedule && (
         <SolicitarNovedadModal
           scheduleId={schedule.id}
           open={showModal}
-          onClose={() => setShowModal(false)}
+          fechaInicial={fechaSolicitud}
+          onClose={() => { setShowModal(false); setFechaSolicitud(undefined); }}
         />
       )}
     </div>

@@ -198,6 +198,16 @@ export function formatHoras(horas: number | null | undefined): string {
   return m > 0 ? `${h}h ${m}min` : `${h}h`;
 }
 
+/** Horas netas del día: horas del turno menos las novedades aprobadas (día completo => 0). */
+export function horasNetasDia(shift: ScheduleShift | undefined, novedades: ScheduleNovedad[]): number {
+  const base = shift?.horas_dia ?? 0;
+  if (base <= 0) return 0;
+  const aprobadas = novedades.filter((n) => n.estado === "aprobado" && n.tipo_novedad !== "cambio_turno");
+  if (aprobadas.some((n) => n.es_dia_completo)) return 0;
+  const restar = aprobadas.reduce((acc, n) => acc + (n.duracion_minutos ?? 0) / 60, 0);
+  return Math.max(0, base - restar);
+}
+
 /** Color de badge según tipo actividad */
 export const ACTIVIDAD_COLORS: Record<TipoActividad, string> = {
   GAP:          "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200",
