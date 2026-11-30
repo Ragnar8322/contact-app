@@ -3,8 +3,9 @@
 // Visible en la página /horarios (panel de gestión)
 // ============================================================
 import { useState } from "react";
-import { CheckCircle2, XCircle, Hourglass, RefreshCw } from "lucide-react";
-import { useAllNovedades, useReviewNovedad } from "@/hooks/useSchedules";
+import { CheckCircle2, XCircle, Hourglass, RefreshCw, Trash2 } from "lucide-react";
+import { useAllNovedades, useReviewNovedad, useDeleteNovedad, type NovedadConAgente } from "@/hooks/useSchedules";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { NOVEDAD_LABELS, EstadoNovedad } from "@/types/schedules";
 import { Button }   from "@/components/ui/button";
 import { Badge }    from "@/components/ui/badge";
@@ -32,6 +33,18 @@ export default function AprobacionesPanel() {
     useAllNovedades(filtro === "todos" ? undefined : filtro);
 
   const { mutate: review, isPending: reviewing } = useReviewNovedad();
+
+  const { mutate: eliminar, isPending: eliminando } = useDeleteNovedad();
+  const [aEliminar, setAEliminar] = useState<NovedadConAgente | null>(null);
+
+  function handleEliminar() {
+    if (!aEliminar) return;
+    eliminar(aEliminar.id, {
+      onSuccess: () => toast.success("Novedad eliminada"),
+      onError: (e) => toast.error("No se pudo eliminar", { description: errorMessage(e) }),
+    });
+    setAEliminar(null);
+  }
 
   function handleReview(novedadId: string, estado: "aprobado" | "rechazado") {
     review(
@@ -136,9 +149,10 @@ export default function AprobacionesPanel() {
                   </div>
                 </div>
 
-                {/* Acciones solo para pendientes */}
-                {n.estado === "pendiente" && (
-                  <div className="flex items-center gap-2 shrink-0">
+                {/* Acciones */}
+                <div className="flex items-center gap-2 shrink-0">
+                  {n.estado === "pendiente" && (
+                  <>
                     <Button
                       size="sm"
                       variant="outline"
@@ -159,13 +173,38 @@ export default function AprobacionesPanel() {
                       <XCircle className="h-3.5 w-3.5" />
                       Rechazar
                     </Button>
-                  </div>
-                )}
+                  </>
+                  )}
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-7 w-7 text-destructive hover:bg-destructive/10"
+                    disabled={eliminando}
+                    onClick={() => setAEliminar(n)}
+                    title="Eliminar novedad"
+                    aria-label={`Eliminar novedad de ${nombreAgente}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
             );
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!aEliminar}
+        onOpenChange={(o) => { if (!o) setAEliminar(null); }}
+        title="¿Eliminar esta novedad?"
+        description={
+          aEliminar
+            ? `Se eliminará la novedad de ${aEliminar.agente?.nombre ?? "la persona"} (${NOVEDAD_LABELS[aEliminar.tipo_novedad]}, ${aEliminar.fecha}). Si estaba aprobada, dejará de descontarse del horario; los turnos ya generados no cambian hasta regenerar la semana. Esta acción no se puede deshacer.`
+            : ""
+        }
+        confirmLabel="Eliminar novedad"
+        onConfirm={handleEliminar}
+      />
     </div>
   );
 }

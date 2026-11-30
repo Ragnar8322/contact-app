@@ -13,6 +13,7 @@ import {
   useCampanaAgentes,
   useCopyPreviousWeek,
   useResetSchedule,
+  useDeleteSchedule,
 } from "@/hooks/useSchedules";
 import { getWeekStart, getWeekEnd, toISODate } from "@/types/schedules";
 import { useQueryClient } from "@tanstack/react-query";
@@ -60,6 +61,8 @@ export default function Horarios() {
   const { mutate: publicarSemana, isPending: publicando   } = usePublishSchedule();
   const { mutate: copiarSemana,   isPending: copiando     } = useCopyPreviousWeek();
   const { mutate: limpiarSemana,  isPending: limpiando    } = useResetSchedule();
+  const { mutate: eliminarBorrador, isPending: eliminandoBorrador } = useDeleteSchedule();
+  const [confirmEliminar, setConfirmEliminar] = useState(false);
 
   function prevSemana() {
     setRefDate(d => { const n = new Date(d); n.setDate(n.getDate() - 7); return n; });
@@ -116,6 +119,14 @@ export default function Horarios() {
       onError: (err: Error) => toast.error("Error al limpiar", { description: err.message }),
     });
   }, [schedule, limpiarSemana, qc]);
+
+  const handleEliminarBorrador = useCallback(() => {
+    if (!schedule) return;
+    eliminarBorrador(schedule.id, {
+      onSuccess: () => toast.success("Borrador eliminado", { description: "Se eliminaron el horario, sus turnos y sus novedades." }),
+      onError: (err: Error) => toast.error("Error al eliminar", { description: err.message }),
+    });
+  }, [schedule, eliminarBorrador]);
 
   const handleCopiar = useCallback(() => {
     if (!schedule) return;
@@ -183,6 +194,19 @@ export default function Horarios() {
                 >
                   <Trash2 className="mr-1 h-4 w-4" />
                   {limpiando ? "Limpiando..." : "Limpiar"}
+                </Button>
+
+                {/* Eliminar el borrador completo */}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setConfirmEliminar(true)}
+                  disabled={eliminandoBorrador}
+                  className="text-destructive hover:bg-destructive/10"
+                  title="Elimina este borrador con todos sus turnos y novedades"
+                >
+                  <Trash2 className="mr-1 h-4 w-4" />
+                  {eliminandoBorrador ? "Eliminando..." : "Eliminar borrador"}
                 </Button>
 
                 {/* Copiar semana anterior */}
@@ -299,6 +323,15 @@ export default function Horarios() {
         description="Se borrarán los turnos de todos los agentes de esta semana en borrador. Esta acción no se puede deshacer."
         confirmLabel="Eliminar turnos"
         onConfirm={() => { setConfirmLimpiar(false); handleLimpiar(); }}
+      />
+
+      <ConfirmDialog
+        open={confirmEliminar}
+        onOpenChange={setConfirmEliminar}
+        title="¿Eliminar este borrador?"
+        description="Se eliminará el horario de esta semana junto con todos sus turnos y las novedades registradas en él (incluidas las aprobadas). Esta acción no se puede deshacer."
+        confirmLabel="Eliminar borrador"
+        onConfirm={() => { setConfirmEliminar(false); handleEliminarBorrador(); }}
       />
 
       {/* Modal registro manual de novedad (admin) */}

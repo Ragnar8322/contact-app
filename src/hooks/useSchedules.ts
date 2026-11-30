@@ -453,6 +453,57 @@ export function useReviewNovedad() {
 }
 
 // ------------------------------------------------------------
+// 14b. Mutación: eliminar una novedad registrada (supervisor / admin)
+// ------------------------------------------------------------
+export function useDeleteNovedad() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (novedadId: string): Promise<void> => {
+      const { data, error } = await supabase
+        .from("schedule_novedades")
+        .delete()
+        .eq("id", novedadId)
+        .select("id");
+      if (error) throw error;
+      if (!data || data.length === 0) throw new Error("No se pudo eliminar la novedad (sin permiso o ya no existe).");
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["all_novedades"] });
+      qc.invalidateQueries({ queryKey: ["schedule_novedades"] });
+    },
+  });
+}
+
+// ------------------------------------------------------------
+// 14c. Mutación: eliminar un horario en borrador (con sus turnos y novedades)
+// ------------------------------------------------------------
+export function useDeleteSchedule() {
+  const qc = useQueryClient();
+  const campanaId = useCampanaId();
+
+  return useMutation({
+    mutationFn: async (scheduleId: string): Promise<void> => {
+      // Solo borradores: un horario publicado debe regresarse a borrador primero
+      const { data, error } = await supabase
+        .from("schedules")
+        .delete()
+        .eq("id", scheduleId)
+        .eq("estado", "borrador")
+        .select("id");
+      if (error) throw error;
+      if (!data || data.length === 0) throw new Error("Solo se pueden eliminar horarios en borrador.");
+    },
+    onSuccess: (_v, scheduleId) => {
+      qc.invalidateQueries({ queryKey: ["schedules", campanaId] });
+      qc.removeQueries({ queryKey: ["schedule_shifts", scheduleId] });
+      qc.removeQueries({ queryKey: ["schedule_novedades", scheduleId] });
+      qc.invalidateQueries({ queryKey: ["all_novedades"] });
+    },
+  });
+}
+
+// ------------------------------------------------------------
 // 15. Mutación: eliminar todos los turnos (Reset)
 // ------------------------------------------------------------
 export function useResetSchedule() {
