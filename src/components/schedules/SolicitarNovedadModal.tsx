@@ -18,12 +18,13 @@ import {
 } from "@/components/ui/select";
 import { Badge }    from "@/components/ui/badge";
 import { toast } from "sonner";
-import { useCreateNovedad, type AgenteBasico } from "@/hooks/useSchedules";
+import { useCreateNovedad, useUpdateNovedad, type AgenteBasico } from "@/hooks/useSchedules";
 import { useAuth }  from "@/contexts/AuthContext";
 import {
   TipoNovedad,
   NOVEDAD_LABELS,
   NOVEDADES_DIA_COMPLETO,
+  type ScheduleNovedad,
   generarOpcionesHora,
   toISODate,
 } from "@/types/schedules";
@@ -49,6 +50,8 @@ interface Props {
   onClose: () => void;
   /** Fecha preseleccionada ("YYYY-MM-DD"), p. ej. al solicitar desde el detalle de un día. */
   fechaInicial?: string;
+  /** Novedad propia pendiente a editar (el agente puede cambiarla antes de que sea revisada). */
+  editar?: ScheduleNovedad;
   /**
    * Registro manual (admin): permite elegir la persona y el estado, y limita la
    * fecha a la semana del horario. Sin esto, es la solicitud propia (pendiente).
@@ -60,18 +63,20 @@ interface Props {
   };
 }
 
-export default function SolicitarNovedadModal({ scheduleId, open, onClose, fechaInicial, manual }: Props) {
+export default function SolicitarNovedadModal({ scheduleId, open, onClose, fechaInicial, editar, manual }: Props) {
   const { user }   = useAuth();
-  const { mutate: crear, isPending } = useCreateNovedad();
+  const { mutate: crear, isPending: creando } = useCreateNovedad();
+  const { mutate: actualizar, isPending: actualizando } = useUpdateNovedad();
+  const isPending = creando || actualizando;
 
   const [agenteId,      setAgenteId]      = useState("");
   const [estado,        setEstado]        = useState<"aprobado" | "pendiente">("aprobado");
-  const [fecha,         setFecha]         = useState(fechaInicial ?? "");
-  const [tipo,         setTipo]          = useState<TipoNovedad>("permiso_horas");
-  const [descripcion,   setDescripcion]   = useState("");
-  const [esDiaCompleto, setEsDiaCompleto] = useState(false);
-  const [horaInicio,    setHoraInicio]    = useState("08:00");
-  const [horaFin,       setHoraFin]       = useState("10:00");
+  const [fecha,         setFecha]         = useState(editar?.fecha ?? fechaInicial ?? "");
+  const [tipo,         setTipo]          = useState<TipoNovedad>(editar?.tipo_novedad ?? "permiso_horas");
+  const [descripcion,   setDescripcion]   = useState(editar?.descripcion ?? "");
+  const [esDiaCompleto, setEsDiaCompleto] = useState(editar?.es_dia_completo ?? false);
+  const [horaInicio,    setHoraInicio]    = useState(editar?.hora_inicio_novedad?.slice(0, 5) ?? "08:00");
+  const [horaFin,       setHoraFin]       = useState(editar?.hora_fin_novedad?.slice(0, 5) ?? "10:00");
 
   // Forzar día completo para tipos que aplican siempre al día entero
   const forceDiaCompleto = NOVEDADES_DIA_COMPLETO.includes(tipo);
@@ -104,6 +109,30 @@ export default function SolicitarNovedadModal({ scheduleId, open, onClose, fecha
       toast.error("Fecha fuera de la semana", {
         description: `Elige una fecha entre ${manual.semanaInicio} y ${manual.semanaFin}.`,
       });
+      return;
+    }
+
+    if (editar) {
+      actualizar(
+        {
+          novedadId: editar.id,
+          cambios: {
+            fecha,
+            tipo_novedad:        tipo,
+            descripcion:         descripcion || undefined,
+            es_dia_completo:     forceDiaCompleto || esDiaCompleto,
+            hora_inicio_novedad: mostrarHoras ? horaInicio : null,
+            hora_fin_novedad:    mostrarHoras ? horaFin    : null,
+          },
+        },
+        {
+          onSuccess: () => {
+            toast.success("Novedad actualizada", { description: "Sigue pendiente de aprobación." });
+            onClose();
+          },
+          onError: (e) => toast.error("No se pudo actualizar", { description: errorMessage(e) }),
+        }
+      );
       return;
     }
 
@@ -143,10 +172,12 @@ export default function SolicitarNovedadModal({ scheduleId, open, onClose, fecha
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ClipboardList className="h-5 w-5 text-violet-500" />
-            {manual ? "Registrar novedad" : "Solicitar novedad"}
+            {editar ? "Editar novedad" : manual ? "Registrar novedad" : "Solicitar novedad"}
           </DialogTitle>
           <DialogDescription>
-            {manual ? (
+            {editar ? (
+              <>Puedes modificarla mientras esté <strong>pendiente</strong>; después de que un supervisor la apruebe o rechace ya no se puede editar.</>
+            ) : manual ? (
               <>Registro manual de una novedad para una persona de la campaña.</>
             ) : (
               <>Tu solicitud quedará en estado <strong>pendiente</strong> hasta que un supervisor la apruebe.</>
@@ -213,7 +244,7 @@ export default function SolicitarNovedadModal({ scheduleId, open, onClose, fecha
               type="date"
               value={fecha}
               onChange={(e) => setFecha(e.target.value)}
-              min={manual ? manual.semanaInicio : toISODate(new Date())}
+              min={editar ? undefined : manual ? manual.semanaInicio : toISODate(new Date())}
               max={manual?.semanaFin}
             />
           </div>
@@ -297,7 +328,7 @@ export default function SolicitarNovedadModal({ scheduleId, open, onClose, fecha
             onClick={handleSubmit}
             disabled={isPending || !fecha || horasInvalidas || (!!manual && !agenteId)}
           >
-            {isPending ? "Guardando..." : manual ? "Registrar novedad" : "Enviar solicitud"}
+            {isPending ? "Guardando..." : editar ? "Guardar cambios" : manual ? "Registrar novedad" : "Enviar solicitud"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -14,7 +14,7 @@ vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => h.auth }));
 vi.mock("@/contexts/CampanaContext", () => ({ useCampana: () => ({ campanaActiva: { id: "c1", nombre: "Renovación Web" } }) }));
 
 import { useCases, useUpdateCase } from "@/hooks/useCases";
-import { useCreateNovedad, useReviewNovedad, useGenerateSchedule, useScheduleShifts } from "@/hooks/useSchedules";
+import { useCreateNovedad, useUpdateNovedad, useReviewNovedad, useGenerateSchedule, useScheduleShifts } from "@/hooks/useSchedules";
 import { useInsertStaging, useConfirmImport, validateRow } from "@/hooks/useImportCasos";
 
 function setup() {
@@ -99,6 +99,31 @@ describe("mutaciones de horarios", () => {
     const { result } = renderHook(() => useReviewNovedad(), { wrapper });
     await act(() => result.current.mutateAsync({ novedadId: "n1", estado: "aprobado" }));
     expect(h.db.tablas.schedule_novedades[0]).toMatchObject({ estado: "aprobado", revisado_por: "u-sup" });
+  });
+
+  it("el agente edita su novedad pendiente y sigue pendiente", async () => {
+    h.db = new FakeSupabase({ tablas: { schedule_novedades: [{ id: "n1", estado: "pendiente", descripcion: "antes" }] } });
+    const { wrapper, invalidadas } = setup();
+    const { result } = renderHook(() => useUpdateNovedad(), { wrapper });
+    await act(() => result.current.mutateAsync({
+      novedadId: "n1",
+      cambios: { fecha: "2026-12-09", tipo_novedad: "calamidad", descripcion: "después", es_dia_completo: true },
+    }));
+    expect(h.db.tablas.schedule_novedades[0]).toMatchObject({
+      estado: "pendiente", descripcion: "después", tipo_novedad: "calamidad", fecha: "2026-12-09",
+    });
+    expect(invalidadas).toEqual(expect.arrayContaining([["schedule_novedades"], ["all_novedades"]]));
+  });
+
+  it("no se puede editar una novedad que ya fue revisada", async () => {
+    h.db = new FakeSupabase({ tablas: { schedule_novedades: [{ id: "n1", estado: "aprobado", descripcion: "antes" }] } });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useUpdateNovedad(), { wrapper });
+    await expect(act(() => result.current.mutateAsync({
+      novedadId: "n1",
+      cambios: { fecha: "2026-12-09", tipo_novedad: "otro", es_dia_completo: true },
+    }))).rejects.toThrow(/ya fue revisada/);
+    expect(h.db.tablas.schedule_novedades[0]).toMatchObject({ estado: "aprobado", descripcion: "antes" });
   });
 
   it("generar horario envía los parámetros con los nombres de la función SQL", async () => {

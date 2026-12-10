@@ -422,6 +422,39 @@ export function useCreateNovedad() {
 }
 
 // ------------------------------------------------------------
+// 13b. Mutación: editar una novedad propia mientras está pendiente
+// ------------------------------------------------------------
+export type UpdateNovedadPayload = Pick<
+  CreateNovedadPayload,
+  "fecha" | "tipo_novedad" | "descripcion" | "es_dia_completo" | "hora_inicio_novedad" | "hora_fin_novedad"
+>;
+
+export function useUpdateNovedad() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ novedadId, cambios }: { novedadId: string; cambios: UpdateNovedadPayload }): Promise<ScheduleNovedad> => {
+      // Solo pendientes: una novedad ya aprobada o rechazada no se puede modificar
+      const { data, error } = await supabase
+        .from("schedule_novedades")
+        .update({ ...cambios, descripcion: cambios.descripcion ?? null })
+        .eq("id", novedadId)
+        .eq("estado", "pendiente")
+        .select();
+      if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error("La novedad ya fue revisada o no existe, por eso no se puede editar.");
+      }
+      return data[0] as ScheduleNovedad;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["schedule_novedades"] });
+      qc.invalidateQueries({ queryKey: ["all_novedades"] });
+    },
+  });
+}
+
+// ------------------------------------------------------------
 // 14. Mutación: aprobar / rechazar novedad (supervisor / admin)
 // ------------------------------------------------------------
 export function useReviewNovedad() {

@@ -2,7 +2,7 @@
 -- Se ejecuta con `supabase test db`; cada archivo corre en una transacción que se revierte.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(24);
+SELECT plan(28);
 
 -- Suplanta a un usuario como lo hace la API
 CREATE OR REPLACE FUNCTION pg_temp.como(p_uid uuid) RETURNS void LANGUAGE sql AS $$
@@ -27,6 +27,11 @@ $$;
 \set agente5    '''d0000000-0000-4000-8000-000000000021'''
 
 SELECT count(*) AS total_casos FROM casos \gset
+
+-- Novedad ya aprobada del agente 1 (para comprobar que no la puede editar)
+SELECT id AS sid FROM schedules ORDER BY semana_inicio LIMIT 1 \gset
+INSERT INTO schedule_novedades (schedule_id, agente_id, fecha, tipo_novedad, es_dia_completo, estado)
+  SELECT :'sid', :agente1, semana_inicio, 'otro', true, 'aprobado' FROM schedules WHERE id = :'sid';
 
 -- Visibilidad de casos
 SELECT pg_temp.como(:admin);
@@ -78,6 +83,21 @@ SELECT is((SELECT count(*) FROM schedule_shifts WHERE agente_id <> auth.uid()), 
 SELECT throws_ok($$INSERT INTO schedules (campana_id, semana_inicio, semana_fin)
                     VALUES ('d9c34f5a-55dd-41c7-b0d8-7c65759f4870', '2030-01-07', '2030-01-13')$$,
                  '42501', NULL, 'agente no crea semanas de horario');
+
+-- Novedades: el agente edita las suyas solo mientras están pendientes
+SELECT lives_ok($$INSERT INTO schedule_novedades (schedule_id, agente_id, fecha, tipo_novedad, es_dia_completo, estado)
+                  SELECT schedule_id, auth.uid(), fecha + 1, 'otro', true, 'pendiente'
+                    FROM schedule_novedades WHERE estado = 'aprobado' AND agente_id = auth.uid() LIMIT 1$$,
+                'agente solicita una novedad pendiente');
+SELECT ok(pg_temp.filas($q$UPDATE schedule_novedades SET descripcion = 'editada'
+                           WHERE agente_id = auth.uid() AND estado = 'pendiente'$q$) > 0,
+          'agente edita su novedad pendiente');
+SELECT is(pg_temp.filas($q$UPDATE schedule_novedades SET descripcion = 'editada'
+                           WHERE agente_id = auth.uid() AND estado = 'aprobado'$q$), 0::bigint,
+          'agente no edita una novedad ya aprobada');
+SELECT throws_ok($$UPDATE schedule_novedades SET estado = 'aprobado'
+                    WHERE agente_id = auth.uid() AND estado = 'pendiente'$$,
+                 '42501', NULL, 'agente no puede aprobar su propia novedad');
 
 -- Auditoría
 SELECT throws_ok($$INSERT INTO activity_log (action, entity) VALUES ('FALSO', 'x')$$, '42501', NULL, 'nadie inserta auditoría directamente');

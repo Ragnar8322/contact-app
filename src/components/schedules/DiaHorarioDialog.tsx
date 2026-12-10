@@ -5,7 +5,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Coffee, Clock, LogIn, LogOut, Plus, Utensils } from "lucide-react";
+import { Coffee, Clock, LogIn, LogOut, Pencil, Plus, Utensils } from "lucide-react";
 import {
   ACTIVIDAD_COLORS, NOVEDAD_LABELS, actividadLabel, formatHoras, horasNetasDia,
   type EstadoNovedad, type ScheduleNovedad, type ScheduleShift, type TipoActividad,
@@ -19,6 +19,8 @@ interface Props {
   /** Novedades propias de ese día */
   novedades: ScheduleNovedad[];
   onSolicitar: () => void;
+  /** Editar una novedad propia pendiente */
+  onEditar?: (n: ScheduleNovedad) => void;
   onClose: () => void;
 }
 
@@ -49,7 +51,9 @@ function FilaHora({ icon, label, valor }: { icon: React.ReactNode; label: string
   );
 }
 
-function ListaNovedades({ titulo, items }: { titulo: string; items: ScheduleNovedad[] }) {
+function ListaNovedades({ titulo, items, onEditar }: {
+  titulo: string; items: ScheduleNovedad[]; onEditar?: (n: ScheduleNovedad) => void;
+}) {
   return (
     <div className="space-y-1.5">
       <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{titulo}</h3>
@@ -70,6 +74,12 @@ function ListaNovedades({ titulo, items }: { titulo: string; items: ScheduleNove
             <span className={cn("ml-auto text-xs font-medium border rounded px-1.5 py-0.5", ESTADO_CLASS[n.estado])}>
               {ESTADO_LABEL[n.estado]}
             </span>
+            {onEditar && n.estado === "pendiente" && (
+              <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => onEditar(n)}
+                title="Editar novedad" aria-label="Editar novedad">
+                <Pencil className="h-3.5 w-3.5" />
+              </Button>
+            )}
           </div>
         ))
       )}
@@ -77,7 +87,7 @@ function ListaNovedades({ titulo, items }: { titulo: string; items: ScheduleNove
   );
 }
 
-export default function DiaHorarioDialog({ fecha, shift, novedades, onSolicitar, onClose }: Props) {
+export default function DiaHorarioDialog({ fecha, shift, novedades, onSolicitar, onEditar, onClose }: Props) {
   const fechaLabel = new Date(fecha + "T12:00:00").toLocaleDateString("es-CO", {
     weekday: "long", day: "numeric", month: "long",
   });
@@ -151,7 +161,7 @@ export default function DiaHorarioDialog({ fecha, shift, novedades, onSolicitar,
 
           <Separator />
 
-          <ListaNovedades titulo="Novedades solicitadas (pendientes)" items={solicitadas} />
+          <ListaNovedades titulo="Novedades solicitadas (pendientes)" items={solicitadas} onEditar={onEditar} />
           <ListaNovedades titulo="Novedades aprobadas" items={aprobadas} />
           {rechazadas.length > 0 && <ListaNovedades titulo="Novedades rechazadas" items={rechazadas} />}
 

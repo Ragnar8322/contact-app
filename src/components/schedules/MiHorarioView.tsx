@@ -1,6 +1,6 @@
 // Vista reducida para el agente: sus turnos por semana (publicada) + novedades propias.
 import { useState } from "react";
-import { AlertCircle, Clock, CalendarDays, Plus, CheckCircle2, XCircle, Hourglass } from "lucide-react";
+import { AlertCircle, Clock, CalendarDays, Plus, CheckCircle2, XCircle, Hourglass, Pencil } from "lucide-react";
 import { useCurrentSchedule, useMyShifts, useScheduleNovedades } from "@/hooks/useSchedules";
 import {
   formatHoras,
@@ -11,6 +11,7 @@ import {
   NOVEDAD_LABELS,
   EstadoNovedad,
   actividadLabel,
+  type ScheduleNovedad,
 } from "@/types/schedules";
 import { cn } from "@/lib/utils";
 import { Badge }     from "@/components/ui/badge";
@@ -33,6 +34,7 @@ const ESTADO_CONFIG: Record<EstadoNovedad, { label: string; icon: React.ReactNod
 export default function MiHorarioView() {
   const [showModal, setShowModal] = useState(false);
   const [diaDetalle, setDiaDetalle] = useState<string | null>(null);
+  const [novedadEditar, setNovedadEditar] = useState<ScheduleNovedad | null>(null);
   const [fechaSolicitud, setFechaSolicitud] = useState<string | undefined>(undefined);
   const [refDate, setRefDate] = useState(() => getWeekStart(new Date()));
   const semanaInicio = toISODate(refDate);
@@ -227,6 +229,18 @@ export default function MiHorarioView() {
                     {cfg.icon}
                     {cfg.label}
                   </span>
+                  {n.estado === "pendiente" && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-7 w-7"
+                      onClick={() => setNovedadEditar(n)}
+                      title="Editar novedad"
+                      aria-label={`Editar novedad del ${fechaLabel}`}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
                 </div>
               );
             })}
@@ -241,6 +255,7 @@ export default function MiHorarioView() {
           shift={(shifts ?? []).find((s) => s.fecha === diaDetalle)}
           novedades={(novedades ?? []).filter((n) => n.fecha === diaDetalle)}
           onClose={() => setDiaDetalle(null)}
+          onEditar={(n) => { setDiaDetalle(null); setNovedadEditar(n); }}
           onSolicitar={() => {
             setFechaSolicitud(diaDetalle);
             setDiaDetalle(null);
@@ -250,12 +265,14 @@ export default function MiHorarioView() {
       )}
 
       {/* Modal de solicitud */}
-      {showModal && schedule && (
+      {(showModal || novedadEditar) && schedule && (
         <SolicitarNovedadModal
+          key={novedadEditar?.id ?? "nueva"}
           scheduleId={schedule.id}
-          open={showModal}
+          open
           fechaInicial={fechaSolicitud}
-          onClose={() => { setShowModal(false); setFechaSolicitud(undefined); }}
+          editar={novedadEditar ?? undefined}
+          onClose={() => { setShowModal(false); setFechaSolicitud(undefined); setNovedadEditar(null); }}
         />
       )}
     </div>
