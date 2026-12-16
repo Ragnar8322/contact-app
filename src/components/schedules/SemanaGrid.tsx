@@ -38,17 +38,6 @@ export default function SemanaGrid({ agentes, shifts, semanaInicio, scheduleId, 
     [novedades]
   );
 
-  // Mapa agente+fecha → novedad parcial aprobada
-  const novedadMap = useMemo(() => {
-    const m: Record<string, ScheduleNovedad> = {};
-    for (const n of novedadesAprobadas) {
-      if (!n.es_dia_completo) {
-        m[`${n.agente_id}-${n.fecha}`] = n;
-      }
-    }
-    return m;
-  }, [novedadesAprobadas]);
-
   // Mapa agente+dow → shift
   const shiftMap = useMemo(() => {
     const m: Record<string, ScheduleShift> = {};
@@ -164,9 +153,8 @@ export default function SemanaGrid({ agentes, shifts, semanaInicio, scheduleId, 
                   </td>
                   {DIAS.map((_, i) => {
                     const shift = shiftMap[`${agenteId}-${i}`];
-                    const novedadParcial = shift
-                      ? novedadMap[`${agenteId}-${shift.fecha}`]
-                      : undefined;
+                    // Novedades aprobadas del día (también si el día no tiene turno)
+                    const novedadesDia = novedadesPorDia[`${agenteId}-${fechas[i]}`];
 
                     return (
                       <td key={i} className="px-1.5 py-1.5">
@@ -174,15 +162,7 @@ export default function SemanaGrid({ agentes, shifts, semanaInicio, scheduleId, 
                           shift={shift}
                           editable={editable}
                           label={`${nombre}, ${DIAS[i].toLowerCase()} ${new Date(fechas[i] + "T12:00:00").toLocaleDateString("es-CO", { day: "numeric", month: "short" })}`}
-                          novedadHoras={
-                            novedadParcial?.hora_inicio_novedad
-                              ? {
-                                  hora_inicio: novedadParcial.hora_inicio_novedad,
-                                  hora_fin: novedadParcial.hora_fin_novedad ?? "",
-                                  tipo: novedadParcial.tipo_novedad,
-                                }
-                              : null
-                          }
+                          novedades={novedadesDia}
                           onClick={(s) =>
                             editable &&
                             setEditTarget({

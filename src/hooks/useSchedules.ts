@@ -195,6 +195,12 @@ export function useScheduleNovedades(
   return useQuery<ScheduleNovedad[]>({
     queryKey: ["schedule_novedades", scheduleId, !soloPropias],
     enabled: !!scheduleId && !!user?.id,
+    // Las novedades se aprueban en cualquier momento (también con el horario ya publicado) y
+    // las aprueba otra persona: se refrescan al volver a la pantalla y cada minuto.
+    staleTime: 15_000,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchInterval: 60_000,
     queryFn: async () => {
       let query = supabase
         .from("schedule_novedades")

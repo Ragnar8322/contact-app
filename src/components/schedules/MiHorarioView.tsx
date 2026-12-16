@@ -4,6 +4,7 @@ import { AlertCircle, Clock, CalendarDays, Plus, CheckCircle2, XCircle, Hourglas
 import { useCurrentSchedule, useMyShifts, useScheduleNovedades } from "@/hooks/useSchedules";
 import {
   formatHoras,
+  horasNetasDia,
   getWeekStart,
   toISODate,
   ACTIVIDAD_COLORS,
@@ -22,6 +23,7 @@ import { Separator } from "@/components/ui/separator";
 import SolicitarNovedadModal from "./SolicitarNovedadModal";
 import SemanaNav from "./SemanaNav";
 import DiaHorarioDialog from "./DiaHorarioDialog";
+import NovedadBadges from "./NovedadBadges";
 
 const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 
@@ -149,19 +151,24 @@ export default function MiHorarioView() {
             </span>
           );
           const hoyRing = esHoy && "ring-2 ring-primary ring-offset-1";
-          const abrirDetalle = () => setDiaDetalle(toISODate(fecha));
+          const fechaISO = toISODate(fecha);
+          const abrirDetalle = () => setDiaDetalle(fechaISO);
+          // Novedades aprobadas del día: se ven aunque se hayan registrado antes, durante o después de publicar
+          const aprobadasDia = (novedades ?? []).filter((n) => n.estado === "aprobado" && n.fecha === fechaISO);
+          const novedadDiaCompleto = aprobadasDia.some((n) => n.es_dia_completo && n.tipo_novedad !== "cambio_turno");
           if (!s) {
             return (
-              <button type="button" onClick={abrirDetalle} key={dia} aria-current={esHoy ? "date" : undefined} title="Ver detalle del día" className={cn("flex w-full items-center gap-3 rounded-lg border border-dashed bg-muted/40 px-4 py-3 text-left text-muted-foreground hover:bg-muted/60 transition-colors", hoyRing)}>
+              <button type="button" onClick={abrirDetalle} key={dia} aria-current={esHoy ? "date" : undefined} title="Ver detalle del día" className={cn("flex w-full flex-wrap items-center gap-3 rounded-lg border border-dashed bg-muted/40 px-4 py-3 text-left text-muted-foreground hover:bg-muted/60 transition-colors", hoyRing)}>
                 <Clock className="h-4 w-4" aria-hidden="true" />
                 {diaLabel}
                 <span className="text-xs">Descanso / Sin turno</span>
+                <NovedadBadges novedades={aprobadasDia} />
               </button>
             );
           }
           const colorClass = ACTIVIDAD_COLORS[s.tipo_actividad as TipoActividad] ?? "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300";
           return (
-            <button type="button" onClick={abrirDetalle} key={dia} aria-current={esHoy ? "date" : undefined} title="Ver detalle del día" className={cn("flex w-full flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-left hover:brightness-95 transition", colorClass, hoyRing)}>
+            <button type="button" onClick={abrirDetalle} key={dia} aria-current={esHoy ? "date" : undefined} title="Ver detalle del día" className={cn("flex w-full flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-left hover:brightness-95 transition", colorClass, novedadDiaCompleto && "opacity-75", hoyRing)}>
               {diaLabel}
               <Badge variant="outline" className="text-xs border-current">{actividadLabel(s.tipo_actividad)}</Badge>
               {s.hora_inicio && s.hora_fin && (
@@ -179,7 +186,13 @@ export default function MiHorarioView() {
                   Break {[s.hora_break_manana, s.hora_break_tarde].filter(Boolean).map((h) => h!.slice(0, 5)).join(" · ") || `${s.duracion_breaks} min`}
                 </span>
               )}
-              <span className="ml-auto text-xs font-medium">{formatHoras(s.horas_dia)}</span>
+              <NovedadBadges novedades={aprobadasDia} />
+              <span className="ml-auto text-xs font-medium">
+                {aprobadasDia.length > 0 && horasNetasDia(s, aprobadasDia) !== (s.horas_dia ?? 0) && (
+                  <span className="line-through opacity-70 mr-1">{formatHoras(s.horas_dia)}</span>
+                )}
+                {formatHoras(aprobadasDia.length > 0 ? horasNetasDia(s, aprobadasDia) : s.horas_dia)}
+              </span>
             </button>
           );
         })}

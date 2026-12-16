@@ -1,18 +1,18 @@
 // Celda individual de la grilla: muestra hora inicio-fin, tipo, almuerzo y novedades.
 // v2: renderiza sub-bloques de almuerzo (variable) y bloque de novedad por horas.
 import { cn } from "@/lib/utils";
-import { ACTIVIDAD_COLORS, TipoActividad, ScheduleShift, actividadLabel } from "@/types/schedules";
+import {
+  ACTIVIDAD_COLORS, TipoActividad, ScheduleShift, ScheduleNovedad,
+  actividadLabel, horasNetasDia,
+} from "@/types/schedules";
+import NovedadBadges from "./NovedadBadges";
 import { Utensils, Clock, Coffee } from "lucide-react";
 
 interface Props {
   shift?: ScheduleShift;
   editable?: boolean;
-  // Novedad parcial aprobada para este turno (si existe)
-  novedadHoras?: {
-    hora_inicio: string;
-    hora_fin: string;
-    tipo: string;
-  } | null;
+  /** Novedades APROBADAS de esa persona en ese día (antes, durante o después de publicar el horario). */
+  novedades?: ScheduleNovedad[];
   onClick?: (shift?: ScheduleShift) => void;
   /** Agente y día de la celda, para lectores de pantalla (p. ej. "Ana Pérez, lunes 16 mar") */
   label?: string;
@@ -44,7 +44,10 @@ function CellShell({ editable, label, onActivate, className, children }: {
   );
 }
 
-export default function TurnoCell({ shift, editable = false, novedadHoras, onClick, label = "" }: Props) {
+export default function TurnoCell({ shift, editable = false, novedades = [], onClick, label = "" }: Props) {
+  const hayNovedades = novedades.length > 0;
+  const diaCompleto = novedades.some((n) => n.es_dia_completo && n.tipo_novedad !== "cambio_turno");
+
   if (!shift) {
     return (
       <CellShell
@@ -52,11 +55,16 @@ export default function TurnoCell({ shift, editable = false, novedadHoras, onCli
         label={`Asignar turno: ${label}`}
         onActivate={() => onClick?.(undefined)}
         className={cn(
-          "flex h-16 items-center justify-center rounded-md border border-dashed text-xs text-muted-foreground",
+          "flex items-center justify-center rounded-md text-xs",
+          hayNovedades
+            ? "min-h-16 flex-col gap-0.5 px-2 py-1 border bg-muted/40"
+            : "h-16 border border-dashed text-muted-foreground",
           editable && "justify-center text-center hover:bg-accent"
         )}
       >
-        {editable ? "+ Asignar" : "—"}
+        {hayNovedades ? (
+          <NovedadBadges novedades={novedades} />
+        ) : editable ? "+ Asignar" : "—"}
       </CellShell>
     );
   }
@@ -68,17 +76,13 @@ export default function TurnoCell({ shift, editable = false, novedadHoras, onCli
     );
   }
 
-  // Detectar si hay novedad parcial desde observación o prop
-  const hasNovedadHoras = novedadHoras ||
-    (shift.observacion && shift.observacion.startsWith("Permiso "));
+  // Compatibilidad: permisos por horas guardados solo como observación ("Permiso 10:00–11:00")
+  const novedadObservacion = !hayNovedades && shift.observacion?.startsWith("Permiso ")
+    ? shift.observacion.replace("Permiso ", "")
+    : "";
 
-  // Parsear rango de novedad desde observación si no vino como prop
-  let novedadLabel = "";
-  if (!novedadHoras && shift.observacion?.startsWith("Permiso ")) {
-    novedadLabel = shift.observacion.replace("Permiso ", "");
-  } else if (novedadHoras) {
-    novedadLabel = `${novedadHoras.hora_inicio.slice(0, 5)}–${novedadHoras.hora_fin.slice(0, 5)}`;
-  }
+  // Horas netas: descuenta las novedades aprobadas (día completo => 0)
+  const horasNetas = hayNovedades ? horasNetasDia(shift, novedades) : (shift.horas_dia ?? 0);
 
   return (
     <CellShell
@@ -87,7 +91,8 @@ export default function TurnoCell({ shift, editable = false, novedadHoras, onCli
       onActivate={() => onClick?.(shift)}
       className={cn(
         "flex min-h-16 flex-col justify-start rounded-md px-2 py-1 text-xs gap-0.5",
-        colorClass ?? "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"
+        colorClass ?? "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
+        diaCompleto && "opacity-70"
       )}
     >
       {/* Actividad + horas */}
@@ -116,16 +121,22 @@ export default function TurnoCell({ shift, editable = false, novedadHoras, onCli
         </span>
       )}
 
-      {/* Bloque de novedad parcial (permiso por horas) */}
-      {hasNovedadHoras && novedadLabel && (
+      {/* Novedades aprobadas del día */}
+      {hayNovedades && <NovedadBadges novedades={novedades} />}
+      {novedadObservacion && (
         <span className="flex items-center gap-0.5 text-[10px] bg-orange-100 text-orange-700 rounded px-1 py-0.5 truncate">
           <Clock className="h-2.5 w-2.5 shrink-0" />
-          Permiso {novedadLabel}
+          Permiso {novedadObservacion}
         </span>
       )}
 
       {shift.horas_dia != null && shift.horas_dia > 0 && (
-        <span className="opacity-90 mt-auto">{shift.horas_dia}h</span>
+        <span className="opacity-90 mt-auto">
+          {horasNetas !== shift.horas_dia && (
+            <span className="line-through opacity-70 mr-1">{shift.horas_dia}h</span>
+          )}
+          {Math.round(horasNetas * 100) / 100}h
+        </span>
       )}
     </CellShell>
   );
