@@ -3,10 +3,10 @@
 import { cn } from "@/lib/utils";
 import {
   ACTIVIDAD_COLORS, TipoActividad, ScheduleShift, ScheduleNovedad,
-  actividadLabel, horasNetasDia,
+  NOVEDAD_LABELS, actividadLabel, horasNetasDia,
 } from "@/types/schedules";
 import NovedadBadges from "./NovedadBadges";
-import { Utensils, Clock, Coffee } from "lucide-react";
+import { Utensils, Clock, Coffee, ClipboardCheck } from "lucide-react";
 
 interface Props {
   shift?: ScheduleShift;
@@ -46,7 +46,6 @@ function CellShell({ editable, label, onActivate, className, children }: {
 
 export default function TurnoCell({ shift, editable = false, novedades = [], onClick, label = "" }: Props) {
   const hayNovedades = novedades.length > 0;
-  const diaCompleto = novedades.some((n) => n.es_dia_completo && n.tipo_novedad !== "cambio_turno");
 
   if (!shift) {
     return (
@@ -84,6 +83,42 @@ export default function TurnoCell({ shift, editable = false, novedades = [], onC
   // Horas netas: descuenta las novedades aprobadas (día completo => 0)
   const horasNetas = hayNovedades ? horasNetasDia(shift, novedades) : (shift.horas_dia ?? 0);
 
+  // Novedad de día completo: la celda se muestra como novedad (legible y del mismo alto que las demás);
+  // el turno original queda como una línea tachada.
+  const novedadDia = novedades.find((n) => n.es_dia_completo && n.tipo_novedad !== "cambio_turno");
+  if (novedadDia) {
+    const otras = novedades.filter((n) => n.id !== novedadDia.id);
+    return (
+      <CellShell
+        editable={editable}
+        label={`Editar turno: ${label}, ${NOVEDAD_LABELS[novedadDia.tipo_novedad]} (novedad aprobada)`}
+        onActivate={() => onClick?.(shift)}
+        className="flex min-h-16 flex-col justify-start gap-0.5 rounded-md border border-rose-300 bg-rose-100 px-2 py-1 text-xs text-rose-900 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100"
+      >
+        <span
+          className="flex items-center gap-1 font-semibold truncate"
+          title={`Novedad aprobada: ${NOVEDAD_LABELS[novedadDia.tipo_novedad]}${novedadDia.descripcion ? ` — ${novedadDia.descripcion}` : ""}`}
+        >
+          <ClipboardCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+          {NOVEDAD_LABELS[novedadDia.tipo_novedad]}
+        </span>
+        <span className="text-[11px]">Día completo</span>
+        {shift.hora_inicio && shift.hora_fin && (
+          <span className="text-[11px] line-through opacity-75 truncate">
+            {actividadLabel(shift.tipo_actividad)} {shift.hora_inicio.slice(0, 5)}–{shift.hora_fin.slice(0, 5)}
+          </span>
+        )}
+        {otras.length > 0 && <NovedadBadges novedades={otras} />}
+        <span className="mt-auto font-medium">
+          {shift.horas_dia != null && shift.horas_dia > 0 && (
+            <span className="line-through opacity-70 mr-1">{shift.horas_dia}h</span>
+          )}
+          0h
+        </span>
+      </CellShell>
+    );
+  }
+
   return (
     <CellShell
       editable={editable}
@@ -91,8 +126,7 @@ export default function TurnoCell({ shift, editable = false, novedades = [], onC
       onActivate={() => onClick?.(shift)}
       className={cn(
         "flex min-h-16 flex-col justify-start rounded-md px-2 py-1 text-xs gap-0.5",
-        colorClass ?? "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
-        diaCompleto && "opacity-70"
+        colorClass ?? "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"
       )}
     >
       {/* Actividad + horas */}

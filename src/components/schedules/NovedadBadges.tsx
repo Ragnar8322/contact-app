@@ -21,7 +21,7 @@ export default function NovedadBadges({ novedades, className }: { novedades: Sch
           <span
             key={n.id}
             title={`Novedad aprobada: ${NOVEDAD_LABELS[n.tipo_novedad]}${n.descripcion ? ` — ${n.descripcion}` : ""}`}
-            className={cn("flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] truncate", clase, className)}
+            className={cn("flex items-center gap-0.5 rounded px-1 py-0.5 text-[11px] font-medium truncate", clase, className)}
           >
             {n.es_dia_completo ? <ClipboardCheck className="h-2.5 w-2.5 shrink-0" /> : <Clock className="h-2.5 w-2.5 shrink-0" />}
             {NOVEDAD_LABELS[n.tipo_novedad]}{texto ? ` · ${texto}` : ""}

@@ -155,7 +155,6 @@ export default function MiHorarioView() {
           const abrirDetalle = () => setDiaDetalle(fechaISO);
           // Novedades aprobadas del día: se ven aunque se hayan registrado antes, durante o después de publicar
           const aprobadasDia = (novedades ?? []).filter((n) => n.estado === "aprobado" && n.fecha === fechaISO);
-          const novedadDiaCompleto = aprobadasDia.some((n) => n.es_dia_completo && n.tipo_novedad !== "cambio_turno");
           if (!s) {
             return (
               <button type="button" onClick={abrirDetalle} key={dia} aria-current={esHoy ? "date" : undefined} title="Ver detalle del día" className={cn("flex w-full flex-wrap items-center gap-3 rounded-lg border border-dashed bg-muted/40 px-4 py-3 text-left text-muted-foreground hover:bg-muted/60 transition-colors", hoyRing)}>
@@ -168,7 +167,7 @@ export default function MiHorarioView() {
           }
           const colorClass = ACTIVIDAD_COLORS[s.tipo_actividad as TipoActividad] ?? "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300";
           return (
-            <button type="button" onClick={abrirDetalle} key={dia} aria-current={esHoy ? "date" : undefined} title="Ver detalle del día" className={cn("flex w-full flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-left hover:brightness-95 transition", colorClass, novedadDiaCompleto && "opacity-75", hoyRing)}>
+            <button type="button" onClick={abrirDetalle} key={dia} aria-current={esHoy ? "date" : undefined} title="Ver detalle del día" className={cn("flex w-full flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-left hover:brightness-95 transition", colorClass, hoyRing)}>
               {diaLabel}
               <Badge variant="outline" className="text-xs border-current">{actividadLabel(s.tipo_actividad)}</Badge>
               {s.hora_inicio && s.hora_fin && (

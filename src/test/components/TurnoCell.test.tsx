@@ -27,7 +27,10 @@ describe("TurnoCell con novedades aprobadas", () => {
 
   it("una novedad de día completo se ve sobre el turno y deja las horas en 0", () => {
     render(<TurnoCell shift={turno} novedades={[nov({ tipo_novedad: "incapacidad", es_dia_completo: true, hora_inicio_novedad: null, hora_fin_novedad: null })]} />);
-    expect(screen.getByText(/Incapacidad · día completo/)).toBeInTheDocument();
+    expect(screen.getByText("Incapacidad")).toBeInTheDocument();
+    expect(screen.getByText("Día completo")).toBeInTheDocument();
+    // El turno original queda tachado y las horas en 0
+    expect(screen.getByText(/Tele 07:30–16:30/)).toHaveClass("line-through");
     expect(screen.getByText(/0h$/)).toBeInTheDocument();
   });
 
